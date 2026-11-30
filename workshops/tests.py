@@ -239,7 +239,7 @@ class WorkshopPortalRoleTests(TestCase):
         self.assertIn('updated', new_user.profile.profile_image.name)
 
         # Invalid extension still rejected
-        bad_file = SimpleUploadedFile('bad.txt', b'not an image', content_type='text/plain')
+        bad_file = make_test_image('bad.gif', 'GIF')
         bad_resp = self.client.post(reverse('profile'), {'profile_image': bad_file})
         self.assertEqual(bad_resp.status_code, 200)
         self.assertContains(bad_resp, 'Unsupported image format')

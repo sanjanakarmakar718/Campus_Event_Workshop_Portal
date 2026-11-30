@@ -1,0 +1,42 @@
+{% extends 'workshops/base.html' %}
+
+{% block title %}Proposal: {{ proposal.title }} - Workshop Portal{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>💡 {{ proposal.title }}</h1>
+    <p><strong>🎤 Speaker:</strong> {{ proposal.speaker_name }}</p>
+    <p><strong>📅 Proposed Date:</strong> {{ proposal.session_date }}</p>
+    <p><strong>📍 Venue:</strong> {{ proposal.venue }}</p>
+    <p><strong>💺 Seat Limit:</strong> {{ proposal.seat_limit }}</p>
+    <p>
+        <strong>👤 Submitted By:</strong>
+        {% if proposal.submitted_by %}
+            {{ proposal.submitted_by.username }}
+        {% else %}
+            Unknown
+        {% endif %}
+    </p>
+    <p><strong>✉️ Contact Email:</strong> {{ proposal.contact_email }}</p>
+    <p><strong>Submitted At:</strong> {{ proposal.submitted_at }}</p>
+    <hr style="margin: 12px 0; border: 1px solid #FFF4CC;">
+    <p>{{ proposal.description|linebreaks }}</p>
+
+    <div class="actions">
+        <a href="{% url 'proposal_list' %}" class="btn btn-secondary">Back to Proposals</a>
+        <form action="{% url 'proposal_accept' proposal.pk %}" method="post" class="inline-form">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-success">Accept Proposal</button>
+        </form>
+        <form
+            action="{% url 'proposal_reject' proposal.pk %}"
+            method="post"
+            class="inline-form"
+            onsubmit="return confirm('Are you sure you want to reject this proposal?');"
+        >
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger">Reject Proposal</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

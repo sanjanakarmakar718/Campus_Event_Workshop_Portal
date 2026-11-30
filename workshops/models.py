@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import models
 from django.utils import timezone
@@ -61,6 +62,13 @@ class WorkshopProposal(models.Model):
     seat_limit = models.PositiveIntegerField()
     description = models.TextField()
     contact_email = models.EmailField()
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='submitted_proposals',
+        null=True,
+        blank=True,
+    )
     submitted_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -68,3 +76,30 @@ class WorkshopProposal(models.Model):
 
     def __str__(self):
         return f'Proposal: {self.title}'
+
+
+class Notification(models.Model):
+    """Stores in-app notifications for students."""
+
+    TYPE_ACCEPTED = 'proposal_accepted'
+    TYPE_REJECTED = 'proposal_rejected'
+    TYPE_CHOICES = [
+        (TYPE_ACCEPTED, 'Proposal Accepted'),
+        (TYPE_REJECTED, 'Proposal Rejected'),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='notifications',
+    )
+    message = models.TextField()
+    notification_type = models.CharField(max_length=30, choices=TYPE_CHOICES)
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_read = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'Notification for {self.user.username} ({self.notification_type})'

@@ -1,0 +1,41 @@
+{% extends 'workshops/base.html' %}
+
+{% block title %}Notifications - Workshop Portal{% endblock %}
+
+{% block content %}
+<div class="actions" style="justify-content: space-between; align-items: center; margin-bottom: 16px;">
+    <h1>🔔 My Notifications ✨</h1>
+    <a href="{% url 'home' %}" class="btn btn-secondary">Back Home</a>
+</div>
+
+{% if notifications %}
+    {% for notification in notifications %}
+        <div class="card {% if not notification.is_read %}notification-unread{% endif %}">
+            <p style="margin-bottom: 6px;">
+                {% if notification.notification_type == 'proposal_accepted' %}
+                    🎉
+                {% else %}
+                    ❌
+                {% endif %}
+                {% if not notification.is_read %}
+                    <span class="badge badge-upcoming">✨ Unread</span>
+                {% else %}
+                    <span class="badge badge-completed">Read</span>
+                {% endif %}
+                <span style="margin-left: 8px; font-size: 13px;">{{ notification.created_at }}</span>
+            </p>
+            <p style="font-size: 15px;">{{ notification.message }}</p>
+            {% if not notification.is_read %}
+                <form action="{% url 'notification_mark_read' notification.pk %}" method="post" class="actions">
+                    {% csrf_token %}
+                    <button type="submit" class="btn">Mark as Read</button>
+                </form>
+            {% endif %}
+        </div>
+    {% endfor %}
+{% else %}
+    <div class="card">
+        <p>You have no notifications yet. ⭐</p>
+    </div>
+{% endif %}
+{% endblock %}

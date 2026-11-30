@@ -5,8 +5,10 @@ from django.contrib.auth import authenticate, login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from .forms import (
     ProfileImageForm,
@@ -15,7 +17,7 @@ from .forms import (
     WorkshopForm,
     WorkshopProposalForm,
 )
-from .models import Profile, Workshop, WorkshopProposal
+from .models import Notification, Profile, Workshop, WorkshopProposal
 
 
 def is_coordinator(user):
@@ -252,13 +254,16 @@ def profile_view(request):
     )
 
 
+@login_required
 def proposal_create(request):
-    """Allow participants/students to submit a workshop proposal."""
+    """Allow logged-in students to submit a workshop proposal."""
     today = timezone.localdate().isoformat()
     if request.method == 'POST':
         form = WorkshopProposalForm(request.POST)
         if form.is_valid():
-            form.save()
+            proposal = form.save(commit=False)
+            proposal.submitted_by = request.user
+            proposal.save()
             messages.success(
                 request, 'Your workshop proposal has been submitted successfully!'
             )
@@ -275,10 +280,100 @@ def proposal_create(request):
 
 @coordinator_required
 def proposal_list(request):
-    """Allow the coordinator to view all submitted workshop proposals."""
-    proposals = WorkshopProposal.objects.all()
+    """Allow the coordinator to view all pending workshop proposals."""
+    proposals = WorkshopProposal.objects.select_related('submitted_by').all()
     return render(
         request,
         'workshops/proposal_list.html',
         {'proposals': proposals},
     )
+
+
+@coordinator_required
+def proposal_detail(request, pk):
+    """Allow the coordinator to inspect a single proposal."""
+    proposal = get_object_or_404(WorkshopProposal, pk=pk)
+    return render(
+        request,
+        'workshops/proposal_detail.html',
+        {'proposal': proposal},
+    )
+
+
+@coordinator_required
+@require_POST
+def proposal_accept(request, pk):
+    """Accept a proposal: create Workshop, notify student, delete proposal."""
+    with transaction.atomic():
+        proposal = get_object_or_404(WorkshopProposal, pk=pk)
+        Workshop.objects.create(
+            title=proposal.title,
+            speaker_name=proposal.speaker_name,
+            session_date=proposal.session_date,
+            duration_hours=getattr(proposal, 'duration_hours', 2),
+            venue=proposal.venue,
+            seat_limit=proposal.seat_limit,
+            description=proposal.description,
+            created_by=request.user,
+        )
+        if proposal.submitted_by:
+            Notification.objects.create(
+                user=proposal.submitted_by,
+                notification_type=Notification.TYPE_ACCEPTED,
+                message=(
+                    f"Your workshop proposal '{proposal.title}' has been accepted "
+                    f'by the coordinator. It is now available in the workshop catalog.'
+                ),
+            )
+        title = proposal.title
+        proposal.delete()
+
+    messages.success(
+        request,
+        f"Proposal '{title}' accepted and added to the workshop catalog.",
+    )
+    return redirect('proposal_list')
+
+
+@coordinator_required
+@require_POST
+def proposal_reject(request, pk):
+    """Reject a proposal: notify student and delete proposal."""
+    with transaction.atomic():
+        proposal = get_object_or_404(WorkshopProposal, pk=pk)
+        if proposal.submitted_by:
+            Notification.objects.create(
+                user=proposal.submitted_by,
+                notification_type=Notification.TYPE_REJECTED,
+                message=(
+                    f"Your workshop proposal '{proposal.title}' was rejected "
+                    f'by the coordinator.'
+                ),
+            )
+        title = proposal.title
+        proposal.delete()
+
+    messages.success(request, f"Proposal '{title}' rejected.")
+    return redirect('proposal_list')
+
+
+@login_required
+def notifications_view(request):
+    """Display notifications belonging only to the logged-in user."""
+    notifications = Notification.objects.filter(user=request.user)
+    return render(
+        request,
+        'workshops/notifications.html',
+        {'notifications': notifications},
+    )
+
+
+@login_required
+@require_POST
+def notification_mark_read(request, pk):
+    """Mark a specific notification owned by the user as read."""
+    notification = get_object_or_404(Notification, pk=pk, user=request.user)
+    if not notification.is_read:
+        notification.is_read = True
+        notification.save()
+    return redirect('notifications')

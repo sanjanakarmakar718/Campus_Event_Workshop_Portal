@@ -283,3 +283,18 @@ form textarea:focus {
     color: var(--gold-dark);
     margin-top: 6px;
 }
+
+.notification-unread {
+    background-color: var(--gold-light);
+    border-color: var(--gold-main);
+}
+
+.btn-success {
+    background-color: #2e7d32;
+    color: #fff;
+    border-color: #1b5e20;
+}
+
+.btn-success:hover {
+    background-color: #1b5e20;
+}

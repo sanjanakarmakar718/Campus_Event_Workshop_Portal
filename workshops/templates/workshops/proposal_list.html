@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="actions" style="justify-content: space-between; align-items: center; margin-bottom: 16px;">
-    <h1>Submitted Workshop Proposals</h1>
+    <h1>Pending Workshop Proposals</h1>
     <a href="{% url 'coordinator_dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
 </div>
 
@@ -12,16 +12,39 @@
     {% for proposal in proposals %}
         <div class="card">
             <h3>💡 {{ proposal.title }}</h3>
-            <p><strong>Speaker:</strong> {{ proposal.speaker_name }} | <strong>Date:</strong> {{ proposal.session_date }}</p>
-            <p><strong>Venue:</strong> {{ proposal.venue }} | <strong>Seat Limit:</strong> {{ proposal.seat_limit }}</p>
-            <p><strong>Contact Email:</strong> {{ proposal.contact_email }}</p>
+            <p><strong>🎤 Speaker:</strong> {{ proposal.speaker_name }} | <strong>📅 Proposed Date:</strong> {{ proposal.session_date }}</p>
+            <p><strong>📍 Venue:</strong> {{ proposal.venue }} | <strong>💺 Seat Limit:</strong> {{ proposal.seat_limit }}</p>
+            <p>
+                <strong>👤 Submitted By:</strong>
+                {% if proposal.submitted_by %}
+                    {{ proposal.submitted_by.username }}
+                {% else %}
+                    Unknown
+                {% endif %}
+                | <strong>✉️ Contact:</strong> {{ proposal.contact_email }}
+            </p>
             <p style="margin-top: 8px;">{{ proposal.description }}</p>
-            <p style="margin-top: 6px; font-size: 12px;">Submitted: {{ proposal.submitted_at }}</p>
+            <div class="actions">
+                <a href="{% url 'proposal_detail' proposal.pk %}" class="btn btn-secondary">Open Details</a>
+                <form action="{% url 'proposal_accept' proposal.pk %}" method="post" class="inline-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success">Accept Proposal</button>
+                </form>
+                <form
+                    action="{% url 'proposal_reject' proposal.pk %}"
+                    method="post"
+                    class="inline-form"
+                    onsubmit="return confirm('Are you sure you want to reject this proposal?');"
+                >
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">Reject Proposal</button>
+                </form>
+            </div>
         </div>
     {% endfor %}
 {% else %}
     <div class="card">
-        <p>No workshop proposals submitted yet.</p>
+        <p>No pending workshop proposals.</p>
     </div>
 {% endif %}
 {% endblock %}

@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
 
-from .models import Profile, Workshop, WorkshopProposal
+from .models import Notification, Profile, Workshop, WorkshopProposal
 
 
 def make_test_image(name='avatar.png', fmt='PNG', size=(50, 50)):
@@ -224,6 +224,7 @@ class WorkshopPortalRoleTests(TestCase):
         self.assertTrue(bool(new_user.profile.profile_image))
 
         # Proposal submission works & coordinator can view
+        self.client.force_login(new_user)
         prop_resp = self.client.post(
             reverse('proposal_create'),
             {
@@ -238,8 +239,111 @@ class WorkshopPortalRoleTests(TestCase):
         )
         self.assertEqual(prop_resp.status_code, 302)
         self.assertEqual(WorkshopProposal.objects.count(), 1)
+        self.assertEqual(WorkshopProposal.objects.first().submitted_by, new_user)
 
         self.client.force_login(self.coordinator)
         prop_list = self.client.get(reverse('proposal_list'))
         self.assertEqual(prop_list.status_code, 200)
         self.assertContains(prop_list, 'Robotics 101')
+
+
+class ProposalApprovalAndNotificationTests(TestCase):
+    def setUp(self):
+        self.student1 = User.objects.create_user(
+            username='alice', email='alice@example.com', password='Password123!'
+        )
+        Profile.objects.create(user=self.student1, role=Profile.ROLE_STUDENT)
+
+        self.student2 = User.objects.create_user(
+            username='bob', email='bob@example.com', password='Password123!'
+        )
+        Profile.objects.create(user=self.student2, role=Profile.ROLE_STUDENT)
+
+        self.coordinator = User.objects.get(username='coordinator')
+        self.future_date = timezone.localdate() + timedelta(days=7)
+
+    def test_accept_proposal_creates_workshop_notifies_and_prevents_duplicate(self):
+        self.client.force_login(self.student1)
+        self.client.post(
+            reverse('proposal_create'),
+            {
+                'title': 'Python for Data Science',
+                'speaker_name': 'Alice',
+                'session_date': self.future_date.isoformat(),
+                'venue': 'Room 301',
+                'seat_limit': 60,
+                'description': 'Hands-on data science.',
+                'contact_email': 'alice@example.com',
+            },
+        )
+        proposal = WorkshopProposal.objects.get(title='Python for Data Science')
+        self.assertEqual(proposal.submitted_by, self.student1)
+
+        # Student cannot accept or reject
+        self.assertEqual(
+            self.client.post(reverse('proposal_accept', args=[proposal.pk])).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.post(reverse('proposal_reject', args=[proposal.pk])).status_code,
+            403,
+        )
+
+        # Coordinator accepts proposal
+        self.client.force_login(self.coordinator)
+        resp = self.client.post(reverse('proposal_accept', args=[proposal.pk]))
+        self.assertRedirects(resp, reverse('proposal_list'))
+
+        # Workshop created, proposal deleted, notification created
+        self.assertEqual(Workshop.objects.filter(title='Python for Data Science').count(), 1)
+        workshop = Workshop.objects.get(title='Python for Data Science')
+        self.assertEqual(workshop.created_by, self.coordinator)
+        self.assertFalse(WorkshopProposal.objects.filter(pk=proposal.pk).exists())
+
+        notif = Notification.objects.get(user=self.student1)
+        self.assertEqual(notif.notification_type, Notification.TYPE_ACCEPTED)
+        self.assertFalse(notif.is_read)
+
+        # Duplicate approval does not create duplicate workshop
+        dup_resp = self.client.post(reverse('proposal_accept', args=[proposal.pk]))
+        self.assertEqual(dup_resp.status_code, 404)
+        self.assertEqual(Workshop.objects.filter(title='Python for Data Science').count(), 1)
+
+    def test_reject_proposal_notifies_and_notification_privacy(self):
+        proposal = WorkshopProposal.objects.create(
+            title='Rejected Topic',
+            speaker_name='Alice',
+            session_date=self.future_date,
+            venue='Room 10',
+            seat_limit=25,
+            description='Topic.',
+            contact_email='alice@example.com',
+            submitted_by=self.student1,
+        )
+
+        self.client.force_login(self.coordinator)
+        resp = self.client.post(reverse('proposal_reject', args=[proposal.pk]))
+        self.assertRedirects(resp, reverse('proposal_list'))
+        self.assertFalse(WorkshopProposal.objects.filter(pk=proposal.pk).exists())
+        self.assertEqual(Workshop.objects.filter(title='Rejected Topic').count(), 0)
+
+        notif = Notification.objects.get(user=self.student1)
+        self.assertEqual(notif.notification_type, Notification.TYPE_REJECTED)
+
+        # Other student cannot see or mark student1's notification as read
+        self.client.force_login(self.student2)
+        other_list = self.client.get(reverse('notifications'))
+        self.assertNotContains(other_list, 'Rejected Topic')
+        self.assertEqual(
+            self.client.post(reverse('notification_mark_read', args=[notif.pk])).status_code,
+            404,
+        )
+
+        # Owner can view and mark notification as read
+        self.client.force_login(self.student1)
+        own_list = self.client.get(reverse('notifications'))
+        self.assertContains(own_list, 'Rejected Topic')
+        mark_resp = self.client.post(reverse('notification_mark_read', args=[notif.pk]))
+        self.assertRedirects(mark_resp, reverse('notifications'))
+        notif.refresh_from_db()
+        self.assertTrue(notif.is_read)

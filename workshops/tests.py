@@ -223,6 +223,27 @@ class WorkshopPortalRoleTests(TestCase):
         self.assertEqual(new_user.profile.role, Profile.ROLE_STUDENT)
         self.assertTrue(bool(new_user.profile.profile_image))
 
+        # Profile page displays image without "Currently:" or Clear checkbox
+        self.client.force_login(new_user)
+        profile_resp = self.client.get(reverse('profile'))
+        self.assertEqual(profile_resp.status_code, 200)
+        self.assertContains(profile_resp, new_user.profile.profile_image.url)
+        self.assertNotContains(profile_resp, 'Currently:')
+        self.assertNotContains(profile_resp, 'profile_image-clear')
+
+        # Uploading a new valid image updates the profile image
+        new_img = make_test_image('updated.jpg', 'JPEG')
+        update_resp = self.client.post(reverse('profile'), {'profile_image': new_img})
+        self.assertRedirects(update_resp, reverse('profile'))
+        new_user.profile.refresh_from_db()
+        self.assertIn('updated', new_user.profile.profile_image.name)
+
+        # Invalid extension still rejected
+        bad_file = SimpleUploadedFile('bad.txt', b'not an image', content_type='text/plain')
+        bad_resp = self.client.post(reverse('profile'), {'profile_image': bad_file})
+        self.assertEqual(bad_resp.status_code, 200)
+        self.assertContains(bad_resp, 'Unsupported image format')
+
         # Proposal submission works & coordinator can view
         self.client.force_login(new_user)
         prop_resp = self.client.post(

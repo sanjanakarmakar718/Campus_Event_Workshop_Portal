@@ -23,7 +23,10 @@
     {% endif %}
     <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
-        {{ form.as_p }}
+        <p>
+            <label for="id_profile_image">Profile image:</label>
+            <input type="file" name="profile_image" id="id_profile_image" accept=".jpg,.jpeg,.png,.webp" required>
+        </p>
         <button type="submit" class="btn">Update Profile Image</button>
     </form>
 </div>

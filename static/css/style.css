@@ -1,3 +1,12 @@
+:root {
+    --gold-main: #F4C542;
+    --gold-light: #FFF4CC;
+    --gold-dark: #C99700;
+    --cream-bg: #FFFDF5;
+    --brown-text: #5C4300;
+    --white-card: #FFFFFF;
+}
+
 * {
     box-sizing: border-box;
     margin: 0;
@@ -5,37 +14,42 @@
 }
 
 body {
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
     line-height: 1.6;
-    background-color: #f4f6f8;
-    color: #222;
+    background-color: var(--cream-bg);
+    color: var(--brown-text);
 }
 
 .navbar {
-    background-color: #1e3a5f;
-    color: #fff;
-    padding: 12px 20px;
+    background: linear-gradient(90deg, var(--gold-main), #FAD961);
+    color: var(--brown-text);
+    padding: 14px 22px;
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: 10px;
+    border-bottom: 3px solid var(--gold-dark);
+    box-shadow: 0 3px 10px rgba(201, 151, 0, 0.18);
 }
 
 .navbar a {
-    color: #fff;
+    color: var(--brown-text);
     text-decoration: none;
-    margin-right: 14px;
+    margin-right: 12px;
     font-size: 15px;
+    font-weight: bold;
+    padding: 6px 10px;
+    border-radius: 16px;
 }
 
 .navbar a:hover {
-    text-decoration: underline;
+    background-color: var(--gold-light);
 }
 
 .brand {
     font-weight: bold;
-    font-size: 18px;
+    font-size: 19px;
 }
 
 .nav-links {
@@ -50,78 +64,105 @@ body {
 }
 
 .container {
-    max-width: 960px;
+    max-width: 980px;
     margin: 24px auto;
     padding: 0 16px;
 }
 
 .card {
-    background: #fff;
-    border: 1px solid #ddd;
-    border-radius: 6px;
-    padding: 16px;
-    margin-bottom: 16px;
+    background: var(--white-card);
+    border: 2px solid var(--gold-light);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 18px;
+    box-shadow: 0 4px 14px rgba(201, 151, 0, 0.12);
+}
+
+.hero-card {
+    background: linear-gradient(135deg, var(--gold-light), var(--white-card));
+    border: 2px solid var(--gold-main);
 }
 
 .grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
-    gap: 16px;
+    gap: 18px;
     margin-top: 16px;
 }
 
 .btn {
     display: inline-block;
-    background-color: #1e3a5f;
-    color: #fff;
-    padding: 8px 14px;
-    border: none;
-    border-radius: 4px;
+    background-color: var(--gold-main);
+    color: var(--brown-text);
+    font-weight: bold;
+    padding: 9px 18px;
+    border: 2px solid var(--gold-dark);
+    border-radius: 22px;
     text-decoration: none;
     cursor: pointer;
     font-size: 14px;
 }
 
 .btn:hover {
-    background-color: #162c47;
+    background-color: var(--gold-dark);
+    color: #fff;
 }
 
 .btn-secondary {
-    background-color: #5a6268;
+    background-color: var(--gold-light);
+    color: var(--brown-text);
+    border-color: var(--gold-main);
+}
+
+.btn-secondary:hover {
+    background-color: var(--gold-main);
+    color: var(--brown-text);
 }
 
 .btn-danger {
-    background-color: #c0392b;
+    background-color: #d9534f;
+    color: #fff;
+    border-color: #b52b27;
+}
+
+.btn-danger:hover {
+    background-color: #b52b27;
 }
 
 .btn-link {
-    background: none;
-    border: none;
-    color: #fff;
+    background: var(--white-card);
+    border: 2px solid var(--gold-dark);
+    border-radius: 16px;
+    color: var(--brown-text);
     cursor: pointer;
-    font-size: 15px;
-    padding: 0;
+    font-size: 14px;
+    font-weight: bold;
+    padding: 5px 12px;
 }
 
 .btn-link:hover {
-    text-decoration: underline;
+    background-color: var(--gold-dark);
+    color: #fff;
 }
 
 .badge {
     display: inline-block;
-    padding: 3px 8px;
-    border-radius: 4px;
+    padding: 4px 10px;
+    border-radius: 14px;
     font-size: 12px;
     font-weight: bold;
-    color: #fff;
 }
 
 .badge-upcoming {
-    background-color: #2e7d32;
+    background-color: var(--gold-main);
+    color: var(--brown-text);
+    border: 1px solid var(--gold-dark);
 }
 
 .badge-completed {
-    background-color: #6c757d;
+    background-color: #efe5c4;
+    color: var(--brown-text);
+    border: 1px solid #d6c592;
 }
 
 form p {
@@ -141,9 +182,37 @@ form input[type="date"],
 form input[type="number"],
 form textarea {
     width: 100%;
-    padding: 8px;
-    border: 1px solid #ccc;
-    border-radius: 4px;
+    padding: 9px 10px;
+    border: 2px solid var(--gold-light);
+    border-radius: 10px;
+    background-color: #fff;
+    color: var(--brown-text);
+}
+
+form input:focus,
+form textarea:focus {
+    outline: none;
+    border-color: var(--gold-dark);
+}
+
+.role-options ul,
+#id_role {
+    list-style: none;
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    background-color: var(--gold-light);
+    border-radius: 10px;
+    border: 1px solid var(--gold-main);
+}
+
+#id_role label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: bold;
+    cursor: pointer;
 }
 
 .messages {
@@ -152,18 +221,20 @@ form textarea {
 }
 
 .message {
-    padding: 10px 14px;
-    border-radius: 4px;
+    padding: 10px 16px;
+    border-radius: 12px;
     margin-bottom: 8px;
-    background-color: #d4edda;
-    color: #155724;
-    border: 1px solid #c3e6cb;
+    background-color: var(--gold-light);
+    color: var(--brown-text);
+    border: 2px solid var(--gold-main);
+    font-weight: bold;
 }
 
 .errorlist {
-    color: #c0392b;
+    color: #b52b27;
     margin-bottom: 10px;
     padding-left: 18px;
+    font-weight: bold;
 }
 
 .pagination {
@@ -176,18 +247,18 @@ form textarea {
 
 .pagination a,
 .pagination span {
-    padding: 6px 12px;
-    border: 1px solid #ccc;
-    border-radius: 4px;
+    padding: 7px 13px;
+    border: 2px solid var(--gold-main);
+    border-radius: 16px;
     text-decoration: none;
-    color: #1e3a5f;
-    background: #fff;
+    color: var(--brown-text);
+    background: var(--white-card);
+    font-weight: bold;
 }
 
 .pagination .current {
-    background-color: #1e3a5f;
-    color: #fff;
-    border-color: #1e3a5f;
+    background-color: var(--gold-main);
+    border-color: var(--gold-dark);
 }
 
 .profile-img {
@@ -195,13 +266,20 @@ form textarea {
     height: 120px;
     object-fit: cover;
     border-radius: 50%;
-    border: 2px solid #1e3a5f;
+    border: 3px solid var(--gold-dark);
     margin-bottom: 12px;
 }
 
 .actions {
     margin-top: 12px;
     display: flex;
-    gap: 8px;
+    gap: 10px;
     flex-wrap: wrap;
+}
+
+.stat-value {
+    font-size: 28px;
+    font-weight: bold;
+    color: var(--gold-dark);
+    margin-top: 6px;
 }

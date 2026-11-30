@@ -1,22 +1,51 @@
+from functools import wraps
+
 from django.contrib import messages
-from django.contrib.auth import login
+from django.contrib.auth import authenticate, login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.core.paginator import Paginator
-from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
 from .forms import (
     ProfileImageForm,
+    RoleLoginForm,
     SignUpForm,
     WorkshopForm,
     WorkshopProposalForm,
 )
-from .models import Profile, Workshop
+from .models import Profile, Workshop, WorkshopProposal
+
+
+def is_coordinator(user):
+    """Return True if the user is a verified Coordinator or superuser."""
+    if not user.is_authenticated:
+        return False
+    if user.is_superuser:
+        return True
+    profile, _ = Profile.objects.get_or_create(user=user)
+    return profile.role == Profile.ROLE_COORDINATOR
+
+
+def coordinator_required(view_func):
+    """Allow access only to authenticated coordinators; show 403 page otherwise."""
+
+    @wraps(view_func)
+    def _wrapped(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect('login')
+        if not is_coordinator(request.user):
+            return render(request, 'workshops/access_denied.html', status=403)
+        return view_func(request, *args, **kwargs)
+
+    return _wrapped
 
 
 def home(request):
     """Render the home page with upcoming/recent workshops."""
+    if is_coordinator(request.user):
+        return redirect('coordinator_dashboard')
     workshops = Workshop.objects.all()[:6]
     return render(
         request,
@@ -51,9 +80,30 @@ def workshop_detail(request, pk):
     )
 
 
-@login_required
+@coordinator_required
+def coordinator_dashboard(request):
+    """Simple dashboard for the coordinator."""
+    today = timezone.localdate()
+    total_workshops = Workshop.objects.count()
+    upcoming_workshops = Workshop.objects.filter(session_date__gte=today).count()
+    completed_workshops = Workshop.objects.filter(session_date__lt=today).count()
+    total_proposals = WorkshopProposal.objects.count()
+    return render(
+        request,
+        'workshops/coordinator_dashboard.html',
+        {
+            'total_workshops': total_workshops,
+            'upcoming_workshops': upcoming_workshops,
+            'completed_workshops': completed_workshops,
+            'total_proposals': total_proposals,
+        },
+    )
+
+
+@coordinator_required
 def workshop_create(request):
-    """Create a new workshop."""
+    """Create a new workshop (coordinator only)."""
+    today = timezone.localdate().isoformat()
     if request.method == 'POST':
         form = WorkshopForm(request.POST)
         if form.is_valid():
@@ -67,17 +117,15 @@ def workshop_create(request):
     return render(
         request,
         'workshops/workshop_form.html',
-        {'form': form, 'action': 'Create Workshop'},
+        {'form': form, 'action': 'Create Workshop', 'today': today},
     )
 
 
-@login_required
+@coordinator_required
 def workshop_update(request, pk):
-    """Edit an existing workshop (creator or superuser only)."""
+    """Edit an existing workshop (coordinator only)."""
     workshop = get_object_or_404(Workshop, pk=pk)
-    if workshop.created_by != request.user and not request.user.is_superuser:
-        return HttpResponseForbidden('You are not authorized to edit this workshop.')
-
+    today = timezone.localdate().isoformat()
     if request.method == 'POST':
         form = WorkshopForm(request.POST, instance=workshop)
         if form.is_valid():
@@ -89,17 +137,14 @@ def workshop_update(request, pk):
     return render(
         request,
         'workshops/workshop_form.html',
-        {'form': form, 'action': 'Edit Workshop', 'workshop': workshop},
+        {'form': form, 'action': 'Edit Workshop', 'workshop': workshop, 'today': today},
     )
 
 
-@login_required
+@coordinator_required
 def workshop_delete(request, pk):
-    """Confirm and delete a workshop (creator or superuser only)."""
+    """Confirm and delete a workshop (coordinator only)."""
     workshop = get_object_or_404(Workshop, pk=pk)
-    if workshop.created_by != request.user and not request.user.is_superuser:
-        return HttpResponseForbidden('You are not authorized to delete this workshop.')
-
     if request.method == 'POST':
         workshop.delete()
         messages.success(request, 'Workshop deleted successfully.')
@@ -112,8 +157,51 @@ def workshop_delete(request, pk):
     )
 
 
+def login_view(request):
+    """Authenticate user with server-side role verification."""
+    if request.user.is_authenticated:
+        if is_coordinator(request.user):
+            return redirect('coordinator_dashboard')
+        return redirect('home')
+
+    if request.method == 'POST':
+        form = RoleLoginForm(request.POST)
+        if form.is_valid():
+            selected_role = form.cleaned_data['role']
+            username = form.cleaned_data['username']
+            password = form.cleaned_data['password']
+            user = authenticate(request, username=username, password=password)
+
+            if user is None:
+                form.add_error(None, 'Invalid username or password.')
+            elif selected_role == Profile.ROLE_COORDINATOR:
+                if not is_coordinator(user):
+                    form.add_error(
+                        None,
+                        'Access denied: you are not authorized to log in as Coordinator.',
+                    )
+                else:
+                    login(request, user)
+                    messages.success(request, 'Welcome back, Coordinator!')
+                    return redirect('coordinator_dashboard')
+            else:
+                if is_coordinator(user):
+                    form.add_error(
+                        None,
+                        'Please select Coordinator (Admin) to log in with this account.',
+                    )
+                else:
+                    login(request, user)
+                    messages.success(request, f'Welcome, {user.username}!')
+                    return redirect('home')
+    else:
+        form = RoleLoginForm()
+
+    return render(request, 'workshops/login.html', {'form': form})
+
+
 def signup_view(request):
-    """Register a new user with optional profile image."""
+    """Register a new student user with optional profile image."""
     if request.user.is_authenticated:
         return redirect('profile')
 
@@ -127,10 +215,11 @@ def signup_view(request):
             )
             Profile.objects.create(
                 user=user,
+                role=Profile.ROLE_STUDENT,
                 profile_image=form.cleaned_data.get('profile_image'),
             )
             login(request, user)
-            messages.success(request, 'Account created successfully.')
+            messages.success(request, 'Student account created successfully!')
             return redirect('profile')
     else:
         form = SignUpForm()
@@ -164,7 +253,8 @@ def profile_view(request):
 
 
 def proposal_create(request):
-    """Allow participants to submit a workshop proposal."""
+    """Allow participants/students to submit a workshop proposal."""
+    today = timezone.localdate().isoformat()
     if request.method == 'POST':
         form = WorkshopProposalForm(request.POST)
         if form.is_valid():
@@ -179,5 +269,16 @@ def proposal_create(request):
     return render(
         request,
         'workshops/proposal_form.html',
-        {'form': form},
+        {'form': form, 'today': today},
+    )
+
+
+@coordinator_required
+def proposal_list(request):
+    """Allow the coordinator to view all submitted workshop proposals."""
+    proposals = WorkshopProposal.objects.all()
+    return render(
+        request,
+        'workshops/proposal_list.html',
+        {'proposals': proposals},
     )

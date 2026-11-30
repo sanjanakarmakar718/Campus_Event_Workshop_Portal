@@ -20,7 +20,8 @@ class WorkshopAdmin(admin.ModelAdmin):
 
 @admin.register(Profile)
 class ProfileAdmin(admin.ModelAdmin):
-    list_display = ('user', 'profile_image')
+    list_display = ('user', 'role', 'profile_image')
+    list_filter = ('role',)
 
 
 @admin.register(WorkshopProposal)

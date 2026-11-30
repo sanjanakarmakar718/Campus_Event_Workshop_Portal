@@ -1,0 +1,16 @@
+{% extends 'workshops/base.html' %}
+
+{% block title %}Access Denied - Workshop Portal{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>🚫 Access Denied</h1>
+    <p style="margin-top: 8px;">
+        Only the authorized Coordinator can create, edit, or delete workshops.
+    </p>
+    <div class="actions">
+        <a href="{% url 'workshop_list' %}" class="btn">Back to Workshops</a>
+        <a href="{% url 'home' %}" class="btn btn-secondary">Go Home</a>
+    </div>
+</div>
+{% endblock %}

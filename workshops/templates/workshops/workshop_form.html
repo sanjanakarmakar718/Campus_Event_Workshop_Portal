@@ -5,6 +5,7 @@
 {% block content %}
 <div class="card">
     <h1>{{ action }}</h1>
+    <p style="margin-bottom: 10px;">Select today (<strong>{{ today }}</strong>) or a future date.</p>
     {% if form.errors %}
         <div class="errorlist">
             {{ form.errors }}

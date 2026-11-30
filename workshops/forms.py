@@ -51,6 +51,12 @@ class WorkshopForm(forms.ModelForm):
             'description': forms.Textarea(attrs={'rows': 4, 'required': True}),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['session_date'].widget.attrs['min'] = (
+            timezone.localdate().isoformat()
+        )
+
     def clean_title(self):
         title = self.cleaned_data.get('title', '').strip()
         if not title:
@@ -83,9 +89,34 @@ class WorkshopForm(forms.ModelForm):
 
     def clean_session_date(self):
         session_date = self.cleaned_data.get('session_date')
-        if session_date and not self.instance.pk and session_date < timezone.localdate():
-            raise ValidationError('Session date cannot be in the past.')
+        if session_date and session_date < timezone.localdate():
+            raise ValidationError(
+                'Session date cannot be in the past. Please choose today or a future date.'
+            )
         return session_date
+
+
+class RoleLoginForm(forms.Form):
+    """Login form with role selection (Student or Coordinator)."""
+
+    ROLE_CHOICES = [
+        ('student', 'Student'),
+        ('coordinator', 'Coordinator (Admin)'),
+    ]
+
+    role = forms.ChoiceField(
+        label='Who are you?',
+        choices=ROLE_CHOICES,
+        widget=forms.RadioSelect,
+        initial='student',
+    )
+    username = forms.CharField(
+        max_length=150,
+        widget=forms.TextInput(attrs={'required': True, 'placeholder': 'Enter username'}),
+    )
+    password = forms.CharField(
+        widget=forms.PasswordInput(attrs={'required': True, 'placeholder': 'Enter password'}),
+    )
 
 
 class SignUpForm(forms.Form):
@@ -161,6 +192,12 @@ class WorkshopProposalForm(forms.ModelForm):
             'description': forms.Textarea(attrs={'rows': 4, 'required': True}),
             'contact_email': forms.EmailInput(attrs={'required': True}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['session_date'].widget.attrs['min'] = (
+            timezone.localdate().isoformat()
+        )
 
     def clean_seat_limit(self):
         seat_limit = self.cleaned_data.get('seat_limit')

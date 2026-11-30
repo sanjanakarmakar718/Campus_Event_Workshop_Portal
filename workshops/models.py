@@ -30,15 +30,25 @@ class Workshop(models.Model):
 
 
 class Profile(models.Model):
-    """Stores a user's profile image."""
+    """Stores a user's role and profile image."""
+
+    ROLE_STUDENT = 'student'
+    ROLE_COORDINATOR = 'coordinator'
+    ROLE_CHOICES = [
+        (ROLE_STUDENT, 'Student'),
+        (ROLE_COORDINATOR, 'Coordinator'),
+    ]
 
     user = models.OneToOneField(User, on_delete=models.CASCADE)
+    role = models.CharField(
+        max_length=20, choices=ROLE_CHOICES, default=ROLE_STUDENT
+    )
     profile_image = models.ImageField(
         upload_to='profile_images/', blank=True, null=True
     )
 
     def __str__(self):
-        return f'{self.user.username} Profile'
+        return f'{self.user.username} ({self.get_role_display()})'
 
 
 class WorkshopProposal(models.Model):

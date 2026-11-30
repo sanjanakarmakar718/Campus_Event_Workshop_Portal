@@ -1,0 +1,34 @@
+{% extends 'workshops/base.html' %}
+
+{% block title %}Coordinator Dashboard - Workshop Portal{% endblock %}
+
+{% block content %}
+<div class="card hero-card">
+    <h1>🎓 Coordinator Dashboard</h1>
+    <p>Manage campus workshops and review student proposals.</p>
+    <div class="actions">
+        <a href="{% url 'workshop_create' %}" class="btn">+ Create Workshop</a>
+        <a href="{% url 'workshop_list' %}" class="btn btn-secondary">Manage Workshops</a>
+        <a href="{% url 'proposal_list' %}" class="btn btn-secondary">View Proposals</a>
+    </div>
+</div>
+
+<div class="grid">
+    <div class="card">
+        <h3>Total Workshops</h3>
+        <p class="stat-value">{{ total_workshops }}</p>
+    </div>
+    <div class="card">
+        <h3>Upcoming Workshops</h3>
+        <p class="stat-value">{{ upcoming_workshops }}</p>
+    </div>
+    <div class="card">
+        <h3>Completed Workshops</h3>
+        <p class="stat-value">{{ completed_workshops }}</p>
+    </div>
+    <div class="card">
+        <h3>Total Proposals</h3>
+        <p class="stat-value">{{ total_proposals }}</p>
+    </div>
+</div>
+{% endblock %}

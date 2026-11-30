@@ -1,0 +1,27 @@
+{% extends 'workshops/base.html' %}
+
+{% block title %}Workshop Proposals - Workshop Portal{% endblock %}
+
+{% block content %}
+<div class="actions" style="justify-content: space-between; align-items: center; margin-bottom: 16px;">
+    <h1>Submitted Workshop Proposals</h1>
+    <a href="{% url 'coordinator_dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+</div>
+
+{% if proposals %}
+    {% for proposal in proposals %}
+        <div class="card">
+            <h3>💡 {{ proposal.title }}</h3>
+            <p><strong>Speaker:</strong> {{ proposal.speaker_name }} | <strong>Date:</strong> {{ proposal.session_date }}</p>
+            <p><strong>Venue:</strong> {{ proposal.venue }} | <strong>Seat Limit:</strong> {{ proposal.seat_limit }}</p>
+            <p><strong>Contact Email:</strong> {{ proposal.contact_email }}</p>
+            <p style="margin-top: 8px;">{{ proposal.description }}</p>
+            <p style="margin-top: 6px; font-size: 12px;">Submitted: {{ proposal.submitted_at }}</p>
+        </div>
+    {% endfor %}
+{% else %}
+    <div class="card">
+        <p>No workshop proposals submitted yet.</p>
+    </div>
+{% endif %}
+{% endblock %}

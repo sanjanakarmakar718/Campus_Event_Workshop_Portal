@@ -5,18 +5,16 @@ from . import views
 
 urlpatterns = [
     path('', views.home, name='home'),
+    path('coordinator/dashboard/', views.coordinator_dashboard, name='coordinator_dashboard'),
     path('workshops/', views.workshop_list, name='workshop_list'),
     path('workshops/create/', views.workshop_create, name='workshop_create'),
     path('workshops/<int:pk>/', views.workshop_detail, name='workshop_detail'),
     path('workshops/<int:pk>/edit/', views.workshop_update, name='workshop_update'),
     path('workshops/<int:pk>/delete/', views.workshop_delete, name='workshop_delete'),
+    path('proposals/', views.proposal_list, name='proposal_list'),
     path('proposals/submit/', views.proposal_create, name='proposal_create'),
     path('signup/', views.signup_view, name='signup'),
-    path(
-        'login/',
-        auth_views.LoginView.as_view(template_name='workshops/login.html'),
-        name='login',
-    ),
+    path('login/', views.login_view, name='login'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
     path('profile/', views.profile_view, name='profile'),
 ]

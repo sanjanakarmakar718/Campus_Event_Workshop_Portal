@@ -1,0 +1,22 @@
+{% extends 'workshops/base.html' %}
+
+{% block title %}{{ action }} - Workshop Portal{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>{{ action }}</h1>
+    {% if form.errors %}
+        <div class="errorlist">
+            {{ form.errors }}
+        </div>
+    {% endif %}
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <div class="actions">
+            <button type="submit" class="btn">Save Workshop</button>
+            <a href="{% url 'workshop_list' %}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends 'workshops/base.html' %}
+
+{% block title %}Workshops - Workshop Portal{% endblock %}
+
+{% block content %}
+<div class="actions" style="justify-content: space-between; align-items: center; margin-bottom: 16px;">
+    <h1>All Workshops</h1>
+    {% if user.is_authenticated %}
+        <a href="{% url 'workshop_create' %}" class="btn">+ Add Workshop</a>
+    {% endif %}
+</div>
+
+{% if page_obj.object_list %}
+    {% for workshop in page_obj %}
+        <div class="card">
+            <h3>{{ workshop.title }}</h3>
+            <p>
+                {% if workshop.is_upcoming %}
+                    <span class="badge badge-upcoming">Upcoming</span>
+                {% else %}
+                    <span class="badge badge-completed">Completed</span>
+                {% endif %}
+            </p>
+            <p><strong>Speaker:</strong> {{ workshop.speaker_name }} | <strong>Date:</strong> {{ workshop.session_date }} | <strong>Duration:</strong> {{ workshop.duration_hours }} hr(s)</p>
+            <p><strong>Venue:</strong> {{ workshop.venue }} | <strong>Seat Limit:</strong> {{ workshop.seat_limit }}</p>
+            <p>{{ workshop.description|truncatewords:25 }}</p>
+            <div class="actions">
+                <a href="{% url 'workshop_detail' workshop.pk %}" class="btn">Details</a>
+                {% if user == workshop.created_by or user.is_superuser %}
+                    <a href="{% url 'workshop_update' workshop.pk %}" class="btn btn-secondary">Edit</a>
+                    <a href="{% url 'workshop_delete' workshop.pk %}" class="btn btn-danger">Delete</a>
+                {% endif %}
+            </div>
+        </div>
+    {% endfor %}
+
+    <div class="pagination">
+        {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}">Previous</a>
+        {% endif %}
+
+        {% for num in page_obj.paginator.page_range %}
+            {% if page_obj.number == num %}
+                <span class="current">{{ num }}</span>
+            {% else %}
+                <a href="?page={{ num }}">{{ num }}</a>
+            {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}">Next</a>
+        {% endif %}
+    </div>
+{% else %}
+    <div class="card">
+        <p>No workshops found.</p>
+    </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends 'workshops/base.html' %}
+
+{% block title %}{{ workshop.title }} - Workshop Portal{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>{{ workshop.title }}</h1>
+    <p>
+        {% if workshop.is_upcoming %}
+            <span class="badge badge-upcoming">Upcoming</span>
+        {% else %}
+            <span class="badge badge-completed">Completed</span>
+        {% endif %}
+    </p>
+    <p><strong>Speaker:</strong> {{ workshop.speaker_name }}</p>
+    <p><strong>Session Date:</strong> {{ workshop.session_date }}</p>
+    <p><strong>Duration:</strong> {{ workshop.duration_hours }} hour(s)</p>
+    <p><strong>Venue:</strong> {{ workshop.venue }}</p>
+    <p><strong>Seat Limit:</strong> {{ workshop.seat_limit }}</p>
+    <p><strong>Created By:</strong> {{ workshop.created_by.username }}</p>
+    <p><strong>Created At:</strong> {{ workshop.created_at }}</p>
+    <hr style="margin: 12px 0;">
+    <p>{{ workshop.description|linebreaks }}</p>
+
+    <div class="actions">
+        <a href="{% url 'workshop_list' %}" class="btn btn-secondary">Back to List</a>
+        {% if user == workshop.created_by or user.is_superuser %}
+            <a href="{% url 'workshop_update' workshop.pk %}" class="btn">Edit</a>
+            <a href="{% url 'workshop_delete' workshop.pk %}" class="btn btn-danger">Delete</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

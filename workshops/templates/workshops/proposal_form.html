@@ -1,0 +1,20 @@
+{% extends 'workshops/base.html' %}
+
+{% block title %}Propose Workshop - Workshop Portal{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>Submit a Workshop Proposal</h1>
+    <p>Have an idea for a campus workshop? Fill out the form below to submit your proposal.</p>
+    {% if form.errors %}
+        <div class="errorlist">
+            {{ form.errors }}
+        </div>
+    {% endif %}
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn">Submit Proposal</button>
+    </form>
+</div>
+{% endblock %}

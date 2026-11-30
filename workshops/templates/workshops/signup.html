@@ -1,0 +1,20 @@
+{% extends 'workshops/base.html' %}
+
+{% block title %}Sign Up - Workshop Portal{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>Create an Account</h1>
+    {% if form.errors %}
+        <div class="errorlist">
+            {{ form.errors }}
+        </div>
+    {% endif %}
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn">Sign Up</button>
+    </form>
+    <p style="margin-top: 12px;">Already have an account? <a href="{% url 'login' %}">Login here</a>.</p>
+</div>
+{% endblock %}

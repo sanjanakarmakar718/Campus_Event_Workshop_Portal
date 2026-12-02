@@ -3,7 +3,7 @@ from datetime import timedelta
 
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
@@ -368,3 +368,23 @@ class ProposalApprovalAndNotificationTests(TestCase):
         self.assertRedirects(mark_resp, reverse('notifications'))
         notif.refresh_from_db()
         self.assertTrue(notif.is_read)
+
+    @override_settings(DEBUG=False)
+    def test_profile_default_avatar_and_media_serving_when_debug_false(self):
+        # Student without profile image sees default avatar
+        self.client.force_login(self.student1)
+        resp = self.client.get(reverse('profile'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'default-avatar')
+
+        # Upload image and verify its /media/... URL returns HTTP 200 even with DEBUG=False
+        img = make_test_image('render_test.png', 'PNG')
+        upload_resp = self.client.post(reverse('profile'), {'profile_image': img})
+        self.assertRedirects(upload_resp, reverse('profile'))
+
+        self.student1.profile.refresh_from_db()
+        img_url = self.student1.profile.profile_image.url
+        media_resp = self.client.get(img_url)
+        self.assertEqual(media_resp.status_code, 200)
+        b''.join(media_resp.streaming_content)
+        media_resp.close()
